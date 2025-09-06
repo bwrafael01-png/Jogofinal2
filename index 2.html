@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driver Fórmula 1</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .container {
+    width: 420px;
+    text-align: center;
+  }
+
+  /* Tela inicial */
+  #intro {
+    width: 100%;
+    height: 620px;
+    background: #222;
+    border: 4px solid #fff;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  #introText {
+    font-size: 20px;
+    margin-bottom: 20px;
+  }
+  #startBtn {
+    display: none;
+    padding: 10px 20px;
+    font-size: 18px;
+    border-radius: 8px;
+    border: none;
+    background: #1e90ff;
+    color: #fff;
+    cursor: pointer;
+  }
+  #startBtn:hover { background: #187bcd; }
+
+  /* Área do jogo */
+  #gameWrapper {
+    display: none;
+    position: relative;
+    width: 420px;
+    height: 620px;
+    border: 4px solid #fff;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 12px;
+    background: #777; /* bordas cinza */
+  }
+  #gameArea {
+    position: absolute;
+    left: 40px; /* deixa borda cinza dos lados */
+    width: 340px;
+    height: 100%;
+    background: orange; /* pista Hot Wheels */
+    overflow: hidden;
+  }
+
+  /* Linhas centrais */
+  .line {
+    position: absolute;
+    width: 10px;
+    height: 100px;
+    background: white;
+    left: 165px;
+    animation: moveLine 1s linear infinite;
+  }
+  @keyframes moveLine { from {top:-100px} to {top:620px} }
+
+  /* Carro F1 */
+  .f1 {
+    position: absolute;
+    width: 60px;
+    height: 120px;
+  }
+  .f1-body {
+    position: relative;
+    width: 20px;
+    height: 100px;
+    margin: 0 auto;
+    border-radius: 5px;
+  }
+  .f1-nose {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 20px;
+    border-radius: 3px;
+  }
+  .f1-frontwing {
+    position: absolute;
+    top: -10px;
+    left: -20px;
+    width: 60px;
+    height: 6px;
+    border-radius: 2px;
+  }
+  .f1-rearwing {
+    position: absolute;
+    bottom: -10px;
+    left: -15px;
+    width: 50px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .wheel {
+    position: absolute;
+    width: 14px;
+    height: 24px;
+    background: black;
+    border-radius: 3px;
+  }
+  .wheel.left { left: -16px; }
+  .wheel.right { right: -16px; }
+  .wheel.front { top: 15px; }
+  .wheel.rear { top: 65px; }
+
+  /* Player vermelho */
+  #player .f1-body { background: red; }
+  #player .f1-nose { background: darkred; }
+  #player .f1-frontwing, #player .f1-rearwing { background: white; }
+
+  /* Inimigos azuis */
+  .enemy .f1-body { background: blue; }
+  .enemy .f1-nose { background: darkblue; }
+  .enemy .f1-frontwing, .enemy .f1-rearwing { background: lightgray; }
+
+  #score {
+    color: #fff;
+    text-align: center;
+    font-size: 18px;
+    margin: 12px 0;
+  }
+
+  /* Mensagem final */
+  #endMessage {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #222;
+    padding: 20px;
+    border-radius: 12px;
+    border: 3px solid #fff;
+    color: #fff;
+    text-align: center;
+    width: 80%;
+    box-shadow: 0px 0px 15px rgba(255,255,255,0.9);
+  }
+  #endMessage h2 {
+    font-size: 22px;
+    margin-bottom: 20px;
+    color: #ffcc00;
+  }
+  #buyBtn {
+    display: none;
+    margin-top: 20px;
+    padding: 14px 26px;
+    font-size: 18px;
+    font-weight: 700;
+    background: #28a745;
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .9s ease, transform .3s ease;
+  }
+  #buyBtn.show {
+    display: inline-block;
+    opacity: 1;
+    animation: btnPulse 1.6s infinite;
+  }
+  @keyframes btnPulse {
+    0%{ transform:scale(1); }
+    50%{ transform:scale(1.06); }
+    100%{ transform:scale(1); }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- Introdução -->
+    <div id="intro">
+      <div id="introText">Aguarde, o piloto está se preparando...</div>
+      <button id="startBtn">Começar Jogo</button>
+    </div>
+
+    <!-- Wrapper com bordas cinza -->
+    <div id="gameWrapper">
+      <div id="gameArea">
+        <div class="line" style="top:0;"></div>
+        <div class="line" style="top:200px;"></div>
+        <div class="line" style="top:400px;"></div>
+        <div id="player" class="f1" style="bottom:20px; left:140px;">
+          <div class="f1-body">
+            <div class="f1-nose"></div>
+            <div class="f1-frontwing"></div>
+            <div class="f1-rearwing"></div>
+            <div class="wheel left front"></div>
+            <div class="wheel right front"></div>
+            <div class="wheel left rear"></div>
+            <div class="wheel right rear"></div>
+          </div>
+        </div>
+
+        <!-- Mensagem final -->
+        <div id="endMessage">
+          <h2>🎉 Parabéns! 🎉</h2>
+          <p>Você acumulou <b>100 pontos</b> e acaba de ganhar uma pista de 23 cm para levar essa corrida para vida real!</p>
+          <p>Clique agora mesmo no botão abaixo e compre sua pista!</p>
+          <button id="buyBtn" onclick="window.location.href='https://bwrafael01-png.github.io/montesuapistahoje/'">
+            Comprar Minha Pista 🏎️
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="score">Pontos: 0</div>
+  </div>
+
+<script>
+const startBtn = document.getElementById('startBtn');
+const intro = document.getElementById('intro');
+const introText = document.getElementById('introText');
+const gameWrapper = document.getElementById('gameWrapper');
+const gameArea = document.getElementById('gameArea');
+const player = document.getElementById('player');
+const scoreDisplay = document.getElementById('score');
+const endMessage = document.getElementById('endMessage');
+const buyBtn = document.getElementById('buyBtn');
+
+let playerX = 140;
+const speed = 5;
+let enemies = [];
+let points = 0;
+let gameInterval;
+
+// Exibir botão depois de 10s
+setTimeout(() => {
+  introText.style.display = "none";
+  startBtn.style.display = "inline-block";
+}, 10000);
+
+// Começar jogo
+startBtn.addEventListener('click', () => {
+  intro.style.display = 'none';
+  gameWrapper.style.display = 'block';
+  startGame();
+});
+
+// Início
+function startGame() {
+  player.style.left = playerX + 'px';
+  enemies.forEach(e=>{ if(e.parentNode) e.parentNode.removeChild(e); });
+  enemies = [];
+  points = 0;
+  scoreDisplay.textContent = "Pontos: 0";
+  buyBtn.classList.remove('show');
+  buyBtn.style.display = 'none';
+  endMessage.style.display = 'none';
+
+  gameInterval = setInterval(gameLoop, 20);
+}
+
+function gameLoop() {
+  moveEnemies();
+  if (Math.random() < 0.015) createEnemy(); // menos inimigos
+  checkCollision();
+}
+
+function createEnemy() {
+  const enemy = document.createElement("div");
+  enemy.classList.add("enemy","f1");
+  enemy.style.left = Math.floor(Math.random() * 280) + "px";
+  enemy.style.top = "-120px";
+
+  // estrutura F1 inimigo (4 rodas)
+  enemy.innerHTML = `
+    <div class="f1-body">
+      <div class="f1-nose"></div>
+      <div class="f1-frontwing"></div>
+      <div class="f1-rearwing"></div>
+      <div class="wheel left front"></div>
+      <div class="wheel right front"></div>
+      <div class="wheel left rear"></div>
+      <div class="wheel right rear"></div>
+    </div>
+  `;
+
+  gameArea.appendChild(enemy);
+  enemies.push(enemy);
+}
+
+function moveEnemies() {
+  enemies.forEach((enemy, index) => {
+    enemy.style.top = (parseInt(enemy.style.top || -100) + 4) + "px";
+    if (parseInt(enemy.style.top) > 620) {
+      if(enemy.parentNode) enemy.parentNode.removeChild(enemy);
+      enemies.splice(index, 1);
+      points += 2;
+      scoreDisplay.textContent = "Pontos: " + points;
+      if (points >= 100) endGame();
+    }
+  });
+}
+
+function checkCollision() {
+  enemies.forEach(enemy => {
+    const playerRect = player.getBoundingClientRect();
+    const enemyRect = enemy.getBoundingClientRect();
+    if (
+      playerRect.left < enemyRect.right &&
+      playerRect.right > enemyRect.left &&
+      playerRect.top < enemyRect.bottom &&
+      playerRect.bottom > enemyRect.top
+    ) {
+      gameOver();
+    }
+  });
+}
+
+function gameOver() {
+  clearInterval(gameInterval);
+  alert("Game Over! Tente novamente.");
+  window.location.reload();
+}
+
+function endGame() {
+  clearInterval(gameInterval);
+  endMessage.style.display = 'block';
+  setTimeout(()=> buyBtn.classList.add('show'), 500);
+}
+
+document.addEventListener("keydown", (e) => {
+  if(gameWrapper.style.display === 'none') return;
+  if (e.key === "ArrowLeft" && playerX > 0) playerX -= speed*5;
+  else if (e.key === "ArrowRight" && playerX < 280) playerX += speed*5;
+  player.style.left = playerX + "px";
+});
+</script>
+</body>
+</html>
